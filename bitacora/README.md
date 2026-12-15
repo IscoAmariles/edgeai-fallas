@@ -8,6 +8,7 @@ Registro por sesión de lo hecho, los comandos ejecutados, los resultados y las 
 | 2026-12-14 | [02](2026-12-14_sesion-02_estandar-datos-tdd.md) | Estándar de datos para el microcontrolador, simulador corregido y pruebas (TDD) |
 | 2026-12-14 | [03](2026-12-14_sesion-03_escenario-dificil.md) | Escenario difícil fuera de distribución, ablación de entradas y comparación estadística |
 | 2026-12-14 | [04](2026-12-14_sesion-04_cobertura-y-metas.md) | Diagnóstico por factor, cobertura de entrenamiento amplia, largo de ventana y metas |
+| 2026-12-14 | [05](2026-12-14_sesion-05_borde-sin-raspberry.md) | Borde sin Raspberry: inferencia de punta a punta, protocolo serial, paquete y benchmark |
 
 ## Convención
 

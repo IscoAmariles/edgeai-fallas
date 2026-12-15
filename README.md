@@ -51,11 +51,19 @@ python -m pytest                                          # pruebas (formato de 
 mlflow ui --backend-store-uri sqlite:///mlflow.db         # -> http://127.0.0.1:5000
 ```
 
-En la Raspberry (solo necesita `pip install numpy onnxruntime`): copia `edge/benchmark_edge.py` y una carpeta `runs/<exp>/seed<k>/`, y ejecuta:
+## Borde (Raspberry Pi)
+
+El paquete `edge_bundle/` lleva los modelos ONNX, la normalización, grabaciones de ejemplo en bruto y las predicciones de referencia del PC. En la Raspberry solo se necesita `numpy` y `onnxruntime`:
 
 ```bash
-python benchmark_edge.py --run seed0 --hilos 1 2 4
+python src/empaquetar.py --runs runs/cnn_amplio_w1024/seed0 runs/lstm_amplio_w1024/seed0 runs/transformer_amplio_w1024/seed0 --destino edge_bundle
+scp -r edge_bundle pi@<ip>:~/                       # luego, en la Raspberry:
+cd ~/edge_bundle && pip install -r requirements-edge.txt
+python benchmark_edge.py --hilos 1 2 4              # latencia total, RSS, temperatura y coincidencia con el PC
+python inferencia.py --modelo modelos/cnn_amplio_w1024_seed0
+python adquisicion_serial.py --puerto /dev/ttyUSB0 ...   # microcontrolador -> estándar de datos (ver el docstring)
 ```
+La cifra válida para la tesis es la medida en la Raspberry; si `coincidencia_con_referencia` ≠ 1,0 hay deriva de preprocesamiento o de cuantización.
 
 ## Datos: estándar para sensores reales y simulados
 
@@ -71,7 +79,7 @@ En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja
 
 - [x] Cargador de datos en el estándar (`cargar_csv`) y validador (`src/validar_datos.py`). Falta confirmar el estándar con Jean y con quien programe el microcontrolador.
 - [ ] Validar con el equipo los supuestos de temperatura y dP por clase (`FIRMAS_AUX` en `src/simulate.py`).
-- [ ] Medir en la Raspberry: modelo, RAM y si tiene AI HAT.
+- [ ] Medir en la Raspberry (paquete listo, ver bitácora 05): modelo, RAM y si tiene AI HAT.
 - [x] Escenario difícil fuera de distribución (`configs/*_dificil.yaml`). Falta `evaluar_robustez` (un factor por vez) y fallas combinadas.
 - [ ] El proceso de entrenamiento del LSTM sale con código ≠ 0 al cerrar solo con CUDA + cuDNN (con CPU o sin cuDNN sale con 0); las métricas quedan completas. Ver bitácora 04.
 - [x] Metas de accuracy alcanzadas en simulación con cobertura amplia (`configs/*_amplio_w1024.yaml`): ≥ 0,978 INT8 en los tres modelos. No se cumplen en el rincón peor (0,83–0,85) y falta medir en la Raspberry.
@@ -80,10 +88,10 @@ En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja
 
 ```
 configs/   experimentos (.yaml) y criterio de selección
-src/       simulate, data, models, train, export, summarize, estadistica, validar_datos, analisis_errores
+src/       simulate, data, models, train, export, empaquetar, summarize, estadistica, validar_datos, analisis_errores, evaluar_robustez
 tests/     pruebas automáticas (pytest)
 docs/      estandar_datos.md (contrato con el microcontrolador)
-edge/      benchmark para la Raspberry Pi
+edge/      inferencia, adquisición serial y benchmark para la Raspberry Pi
 data/      datos reales (NO se suben a git)
 results/   tablas y figuras para la tesis
 bitacora/  registro por sesión (comandos, resultados, decisiones)

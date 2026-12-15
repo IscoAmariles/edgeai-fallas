@@ -137,8 +137,8 @@ def _rango_rpm(grabs: list[Grabacion]):
     return [min(rpm), max(rpm)] if rpm else None
 
 
-def preparar(cfg: dict, semilla_split: int = 0):
-    """Pipeline completo de datos. Devuelve datasets y metadatos."""
+def preparar_grabaciones(cfg: dict, semilla_split: int = 0):
+    """Carga y parte las grabaciones en (train, val, test): la primera mitad de `preparar`."""
     d = cfg["datos"]
     grabs = cargar_grabaciones(d)
     if "test" in d:
@@ -151,6 +151,12 @@ def preparar(cfg: dict, semilla_split: int = 0):
             g.id = "test_" + g.id  # evita colisión de ids con las grabaciones de train/val
     else:
         tr, va, te = split_por_grabacion(grabs, semilla=semilla_split)
+    return tr, va, te
+
+
+def preparar(cfg: dict, semilla_split: int = 0):
+    """Pipeline completo de datos. Devuelve datasets y metadatos."""
+    tr, va, te = preparar_grabaciones(cfg, semilla_split)
     w = cfg["ventana"]
     conj = {n: ventanear(s, w["largo"], w["salto"], w.get("contexto_aux_s")) for n, s in (("train", tr), ("val", va), ("test", te))}
     norm = Normalizador().ajustar(conj["train"][0], conj["train"][1])

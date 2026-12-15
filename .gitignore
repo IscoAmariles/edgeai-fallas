@@ -13,3 +13,4 @@ mlruns/
 mlflow.db
 mlartifacts/
 data/sim/
+edge_bundle/

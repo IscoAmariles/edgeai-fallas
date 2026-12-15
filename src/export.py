@@ -61,11 +61,9 @@ def exportar_onnx(modelo, vib_ejemplo, aux_ejemplo, ruta) -> Path:
     return ruta
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--run", required=True, help="carpeta runs/<experimento>/seed<k>")
-    args = ap.parse_args()
-    run = Path(args.run)
+def exportar_run(run) -> dict:
+    """Exporta una corrida (runs/<exp>/seed<k>) a ONNX FP32 e INT8 y mide la caída por cuantización."""
+    run = Path(run)
     cfg = yaml.safe_load((run / "config.yaml").read_text(encoding="utf-8"))
     info = json.loads((run / "data_info.json").read_text(encoding="utf-8"))
 
@@ -95,6 +93,13 @@ def main():
     res = {"fp32": evaluar_onnx(fp32, vib, aux, y), "int8": evaluar_onnx(int8, vib, aux, y)}
     res["caida_accuracy_int8"] = res["fp32"]["accuracy"] - res["int8"]["accuracy"]
     (run / "export.json").write_text(json.dumps(res, indent=2))
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True, help="carpeta runs/<experimento>/seed<k>")
+    res = exportar_run(ap.parse_args().run)
     for k in ("fp32", "int8"):
         r = res[k]
         print(f"{k}: acc {r['accuracy']:.4f} | f1 {r['f1_macro']:.4f} | {r['latencia_mediana_ms']:.2f} ms | {r['tamano_kb']:.0f} KB")
