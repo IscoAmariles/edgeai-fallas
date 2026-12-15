@@ -7,6 +7,7 @@ Registro por sesión de lo hecho, los comandos ejecutados, los resultados y las 
 | 2026-10-14 | [01](2026-10-14_sesion-01_pipeline-tinyops.md) | Pipeline TinyOps de punta a punta y comparación LSTM vs. Transformer con datos simulados |
 | 2026-12-14 | [02](2026-12-14_sesion-02_estandar-datos-tdd.md) | Estándar de datos para el microcontrolador, simulador corregido y pruebas (TDD) |
 | 2026-12-14 | [03](2026-12-14_sesion-03_escenario-dificil.md) | Escenario difícil fuera de distribución, ablación de entradas y comparación estadística |
+| 2026-12-14 | [04](2026-12-14_sesion-04_cobertura-y-metas.md) | Diagnóstico por factor, cobertura de entrenamiento amplia, largo de ventana y metas |
 
 ## Convención
 

@@ -1,3 +1,51 @@
+## Escenario: amplio_w1024
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_amplio_w1024 | cnn | 5 | 36,724 | 0.9776 ± 0.0011 | 0.9776 ± 0.0011 | 0.9776 ± 0.0008 | [1.000, 1.000] | 0.24 ± 0.03 | 47 ± 0 | Sí |
+| lstm_amplio_w1024 | lstm | 5 | 78,324 | 0.9810 ± 0.0033 | 0.9810 ± 0.0033 | 0.9810 ± 0.0031 | [0.993, 1.000] | 0.18 ± 0.05 | 90 ± 0 | Sí |
+| transformer_amplio_w1024 | transformer | 5 | 80,884 | 0.9835 ± 0.0021 | 0.9835 ± 0.0021 | 0.9836 ± 0.0022 | [1.000, 1.000] | 0.27 ± 0.07 | 129 ± 0 | Sí |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** cnn_amplio_w1024
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_amplio_w1024 vs. lstm_amplio_w1024: p = 0.0897
+- cnn_amplio_w1024 vs. transformer_amplio_w1024: p = 0.0112
+- lstm_amplio_w1024 vs. transformer_amplio_w1024: p = 0.2087
+
+## Escenario: amplio_w2048
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_amplio_w2048 | cnn | 5 | 36,724 | 0.9863 ± 0.0056 | 0.9864 ± 0.0056 | 0.9863 ± 0.0054 | [0.993, 1.000] | 0.46 ± 0.06 | 47 ± 0 | Sí |
+| lstm_amplio_w2048 | lstm | 5 | 78,324 | 0.9701 ± 0.0031 | 0.9701 ± 0.0031 | 0.9701 ± 0.0035 | [0.977, 1.000] | 0.27 ± 0.07 | 90 ± 0 | Sí |
+| transformer_amplio_w2048 | transformer | 5 | 82,932 | 0.9868 ± 0.0086 | 0.9868 ± 0.0086 | 0.9871 ± 0.0085 | [0.993, 1.000] | 0.39 ± 0.06 | 137 ± 0 | Sí |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** cnn_amplio_w2048
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_amplio_w2048 vs. lstm_amplio_w2048: p = 0.0160
+- cnn_amplio_w2048 vs. transformer_amplio_w2048: p = 0.2948
+- lstm_amplio_w2048 vs. transformer_amplio_w2048: p = 0.0361
+
+## Escenario: amplio_w4096
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_amplio_w4096 | cnn | 5 | 36,724 | 0.9871 ± 0.0054 | 0.9872 ± 0.0054 | 0.9871 ± 0.0057 | [0.988, 1.000] | 0.66 ± 0.06 | 47 ± 0 | Sí |
+| lstm_amplio_w4096 | lstm | 5 | 78,324 | 0.9454 ± 0.0331 | 0.9453 ± 0.0332 | 0.9455 ± 0.0337 | [0.935, 0.982] | 0.49 ± 0.14 | 90 ± 0 | No |
+| transformer_amplio_w4096 | transformer | 5 | 87,028 | 0.9880 ± 0.0033 | 0.9880 ± 0.0033 | 0.9879 ± 0.0032 | [0.980, 1.000] | 0.62 ± 0.10 | 153 ± 0 | Sí |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** cnn_amplio_w4096
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_amplio_w4096 vs. lstm_amplio_w4096: p = 0.0117
+- cnn_amplio_w4096 vs. transformer_amplio_w4096: p = 0.8340
+- lstm_amplio_w4096 vs. transformer_amplio_w4096: p = 0.0119
+
 ## Escenario: dificil
 
 | Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |

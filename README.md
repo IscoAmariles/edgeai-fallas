@@ -46,6 +46,7 @@ Get-ChildItem runs\*\seed* | ForEach-Object { python src/export.py --run $_.Full
 python src/summarize.py                                   # -> results/comparativa.md (una sección por escenario)
 python src/train.py --config configs/transformer_dificil.yaml --seeds 0 1 2 --entradas vib   # ablación (vib | aux)
 python src/analisis_errores.py --escenario dificil > results/analisis_dificil.md
+python src/evaluar_robustez.py --escenario dificil --runs-escenario amplio_w1024 > results/robustez_amplio_w1024.md   # un factor por vez
 python -m pytest                                          # pruebas (formato de datos, simulador, ventaneo, validador, split, ONNX)
 mlflow ui --backend-store-uri sqlite:///mlflow.db         # -> http://127.0.0.1:5000
 ```
@@ -72,7 +73,8 @@ En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja
 - [ ] Validar con el equipo los supuestos de temperatura y dP por clase (`FIRMAS_AUX` en `src/simulate.py`).
 - [ ] Medir en la Raspberry: modelo, RAM y si tiene AI HAT.
 - [x] Escenario difícil fuera de distribución (`configs/*_dificil.yaml`). Falta `evaluar_robustez` (un factor por vez) y fallas combinadas.
-- [ ] El proceso de entrenamiento del LSTM sale con código ≠ 0 tras guardar todo (causa sin determinar; ver bitácora 03).
+- [ ] El proceso de entrenamiento del LSTM sale con código ≠ 0 al cerrar solo con CUDA + cuDNN (con CPU o sin cuDNN sale con 0); las métricas quedan completas. Ver bitácora 04.
+- [x] Metas de accuracy alcanzadas en simulación con cobertura amplia (`configs/*_amplio_w1024.yaml`): ≥ 0,978 INT8 en los tres modelos. No se cumplen en el rincón peor (0,83–0,85) y falta medir en la Raspberry.
 
 ## Estructura
 

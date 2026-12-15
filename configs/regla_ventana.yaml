@@ -1,0 +1,11 @@
+# REGLA DE SELECCIÓN DEL LARGO DE VENTANA — fijada ANTES de ver resultados (14-dic-2026, Sesión 04).
+# Escenario "amplio": train/val y test salen de la MISMA distribución amplia (cobertura de rpm, severidad y ruido).
+# Candidatas: 1024, 2048 y 4096 muestras a 3200 Hz (0,32 / 0,64 / 1,28 s).
+# Para cada modelo se elige la ventana con mayor F1 de VALIDACIÓN media (5 semillas), nunca por el test.
+# Si dos ventanas difieren menos de la tolerancia, gana la más corta (menor latencia y menor retardo de decisión).
+# El resultado de test de la ventana elegida es el titular; las demás se reportan como exploratorias.
+# Las metas siguen siendo las de configs/criterio_seleccion.yaml (accuracy INT8 >= 0,95; latencia <= 50 ms en la Raspberry).
+metrica_seleccion: mejor_val_f1
+tolerancia: 0.005
+ventanas: [1024, 2048, 4096]
+semillas: [0, 1, 2, 3, 4]
