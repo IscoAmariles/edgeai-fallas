@@ -44,6 +44,7 @@ python src/train.py --config configs/cnn.yaml --seeds 0 1 2 3 4
 Get-ChildItem runs\*\seed* | ForEach-Object { python src/export.py --run $_.FullName }
 
 python src/summarize.py                                   # -> results/comparativa.md
+python -m pytest                                          # pruebas (formato de datos, simulador, ventaneo, validador, split, ONNX)
 mlflow ui --backend-store-uri sqlite:///mlflow.db         # -> http://127.0.0.1:5000
 ```
 
@@ -53,9 +54,19 @@ En la Raspberry (solo necesita `pip install numpy onnxruntime`): copia `edge/ben
 python benchmark_edge.py --run seed0 --hilos 1 2 4
 ```
 
+## Datos: estándar para sensores reales y simulados
+
+`docs/estandar_datos.md` define el formato que debe producir el microcontrolador (vibración, temperatura y dP) y que también usa el simulador:
+
+```bash
+python src/simulate.py --exportar data/sim/base --n-por-clase 10   # datos simulados en el estándar
+python src/validar_datos.py data/sim/base                          # primer paso al recibir datos reales
+```
+En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja de ruta completa en la bitácora.
+
 ## Pendientes
 
-- [ ] Cargador de datos reales (`cargar_csv` en `src/data.py`). Hay que acordar el formato con Jean.
+- [x] Cargador de datos en el estándar (`cargar_csv`) y validador (`src/validar_datos.py`). Falta confirmar el estándar con Jean y con quien programe el microcontrolador.
 - [ ] Validar con el equipo los supuestos de temperatura y dP por clase (`FIRMAS_AUX` en `src/simulate.py`).
 - [ ] Medir en la Raspberry: modelo, RAM y si tiene AI HAT.
 - [ ] Escenario de validación más difícil (baja severidad, más ruido, rpm fuera del rango de entrenamiento).
@@ -64,7 +75,9 @@ python benchmark_edge.py --run seed0 --hilos 1 2 4
 
 ```
 configs/   experimentos (.yaml) y criterio de selección
-src/       simulate, data, models, train, export, summarize
+src/       simulate, data, models, train, export, summarize, validar_datos
+tests/     pruebas automáticas (pytest)
+docs/      estandar_datos.md (contrato con el microcontrolador)
 edge/      benchmark para la Raspberry Pi
 data/      datos reales (NO se suben a git)
 results/   tablas y figuras para la tesis

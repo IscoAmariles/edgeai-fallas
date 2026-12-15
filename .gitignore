@@ -12,3 +12,4 @@ mlruns/
 .ipynb_checkpoints/
 mlflow.db
 mlartifacts/
+data/sim/

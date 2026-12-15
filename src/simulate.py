@@ -13,7 +13,7 @@ Firmas de falla usadas (literatura clásica de análisis de vibraciones):
 - desbalanceo  : 1x dominante en los ejes radiales (x, y), desfasados ~90°.
 - desalineacion: 2x dominante y componente axial (z) alta; 1x moderado.
 - desgaste     : impulsos periódicos a la frecuencia de defecto de pista externa (BPFO)
-                 que excitan una resonancia estructural (~2.5-3.5 kHz).
+                 que excitan una resonancia estructural (entre 0.4 y 0.8 de Nyquist; se declara en meta).
 
 SUPUESTOS A VALIDAR CON EL EQUIPO (temperatura y diferencial de presión):
 - desgaste      -> aumento de temperatura (fricción) y leve caída de dP.
@@ -24,6 +24,7 @@ Los valores están en FIRMAS_AUX y se pueden ajustar sin tocar el resto del cód
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -51,11 +52,13 @@ class Grabacion:
     meta: dict
 
 
-def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng) -> np.ndarray:
+def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng):
+    """Devuelve (señal (3,n) en g, info) con info = parámetros físicos que conviene declarar en meta."""
     t = np.arange(n) / fs
     f1 = rpm / 60.0
     ph = rng.uniform(0, 2 * np.pi, size=6)
     x = np.zeros((3, n))
+    info: dict = {}
 
     # Línea base común: 1x pequeño y armónicos de la máquina sana
     base = 0.05
@@ -77,7 +80,9 @@ def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng) -> np
     elif clase == "desgaste":
         # Rodamiento genérico: BPFO ≈ 3.58 x f1 (aprox. rodamiento 6205)
         bpfo = 3.58 * f1
-        f_res = rng.uniform(2500, 3500)
+        # La resonancia debe ser medible: entre 0.4 y 0.8 de Nyquist (antes 2.5-3.5 kHz, aliasada a fs<=5.1 kHz)
+        f_res = rng.uniform(0.4, 0.8) * fs / 2
+        info["f_res_hz"] = float(f_res)
         amort = 600.0
         periodo = 1.0 / bpfo
         imp = np.zeros(n)
@@ -98,7 +103,7 @@ def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng) -> np
 
     snr_ruido = rng.uniform(0.03, 0.12)
     x += rng.normal(0, snr_ruido, size=x.shape)
-    return x.astype(np.float32)
+    return x.astype(np.float32), info
 
 
 def _auxiliares(clase: str, sev: float, fs: float, n: int, rng) -> np.ndarray:
@@ -128,21 +133,38 @@ def generar_grabaciones(
         for i in range(n_por_clase):
             rpm = rng.uniform(*rpm_rango)
             sev = 0.0 if clase == "normal" else rng.uniform(*sev_rango)
+            vib, info = _vibracion(clase, rpm, sev, fs_vib, n_vib, rng)
             grabs.append(
                 Grabacion(
-                    vib=_vibracion(clase, rpm, sev, fs_vib, n_vib, rng),
+                    vib=vib,
                     aux=_auxiliares(clase, sev, fs_aux, n_aux, rng),
                     etiqueta=etq,
                     id=f"sim_{clase}_{i:03d}",
                     fs_vib=fs_vib,
                     fs_aux=fs_aux,
-                    meta={"rpm": float(rpm), "severidad": float(sev)},
+                    meta={"rpm": float(rpm), "severidad": float(sev), **info},
                 )
             )
     return grabs
 
 
 if __name__ == "__main__":
-    gs = generar_grabaciones(n_por_clase=2)
-    for g in gs:
-        print(g.id, g.vib.shape, g.aux.shape, CLASES[g.etiqueta], g.meta)
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Genera grabaciones simuladas y, opcionalmente, las escribe en el estándar de datos.")
+    ap.add_argument("--exportar", help="carpeta de salida (una subcarpeta por grabación: vib.csv, aux.csv, meta.json)")
+    ap.add_argument("--n-por-clase", type=int, default=2)
+    ap.add_argument("--duracion-s", type=float, default=10.0)
+    ap.add_argument("--fs-vib", type=float, default=3200.0)
+    ap.add_argument("--semilla", type=int, default=0)
+    a = ap.parse_args()
+    gs = generar_grabaciones(n_por_clase=a.n_por_clase, duracion_s=a.duracion_s, fs_vib=a.fs_vib, semilla=a.semilla)
+    if a.exportar:
+        from data import guardar_grabacion
+
+        for g in gs:
+            guardar_grabacion(g, Path(a.exportar) / g.id)
+        print(f"{len(gs)} grabaciones escritas en {a.exportar}")
+    else:
+        for g in gs:
+            print(g.id, g.vib.shape, g.aux.shape, CLASES[g.etiqueta], g.meta)

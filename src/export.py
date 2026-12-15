@@ -50,6 +50,17 @@ def evaluar_onnx(ruta, vib, aux, y, hilos=4, n_lat=200):
     }
 
 
+def exportar_onnx(modelo, vib_ejemplo, aux_ejemplo, ruta) -> Path:
+    """Exporta el modelo a ONNX FP32 con entradas `vib` y `aux` y salida `logits`."""
+    ruta = Path(ruta)
+    modelo.eval()
+    torch.onnx.export(
+        modelo, (vib_ejemplo, aux_ejemplo), str(ruta),
+        input_names=["vib", "aux"], output_names=["logits"], opset_version=17, dynamo=False,
+    )
+    return ruta
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="carpeta runs/<experimento>/seed<k>")
@@ -69,10 +80,7 @@ def main():
     np.savez_compressed(run / "test_set.npz", vib=vib, aux=aux, y=y, clases=np.array(info["clases"]))
 
     fp32 = run / "model_fp32.onnx"
-    torch.onnx.export(
-        modelo, (te.vib[:1], te.aux[:1]), str(fp32),
-        input_names=["vib", "aux"], output_names=["logits"], opset_version=17, dynamo=False,
-    )
+    exportar_onnx(modelo, te.vib[:1], te.aux[:1], fp32)
     # Pre-procesamiento recomendado por onnxruntime antes de cuantizar (fusiona y simplifica el grafo)
     prep = run / "model_fp32_prep.onnx"
     try:

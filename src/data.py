@@ -9,6 +9,9 @@ Para usar datos reales basta con escribir un cargador que devuelva una lista de 
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import torch
 from torch.utils.data import Dataset
@@ -20,20 +23,41 @@ def cargar_grabaciones(cfg: dict) -> list[Grabacion]:
     fuente = cfg["fuente"]
     if fuente == "simulado":
         return generar_grabaciones(**cfg.get("simulado", {}))
-    if fuente == "csv":
-        return cargar_csv(cfg["csv"])
+    if fuente in ("archivos", "csv"):
+        return cargar_csv(cfg.get("archivos") or cfg["csv"])
     raise ValueError(f"Fuente de datos desconocida: {fuente}")
 
 
-def cargar_csv(cfg: dict) -> list[Grabacion]:
-    """Pendiente: cargador de datos reales.
+def guardar_grabacion(g: Grabacion, carpeta) -> None:
+    """Escribe una grabación en el estándar: vib.csv, aux.csv y meta.json (ver docs/estandar_datos.md)."""
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    t_v = np.arange(g.vib.shape[1]) / g.fs_vib
+    t_a = np.arange(g.aux.shape[1]) / g.fs_aux
+    np.savetxt(carpeta / "vib.csv", np.column_stack([t_v, g.vib.T]), delimiter=",", fmt="%.9g",
+               header="t_s,ax_g,ay_g,az_g", comments="")
+    np.savetxt(carpeta / "aux.csv", np.column_stack([t_a, g.aux.T]), delimiter=",", fmt="%.9g",
+               header="t_s,temp_c,dp_bar", comments="")
+    meta = {**g.meta, "id": g.id, "etiqueta": CLASES[g.etiqueta], "fs_vib": g.fs_vib, "fs_aux": g.fs_aux}
+    (carpeta / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    Formato propuesto (acordar con Jean): una carpeta por grabación con
-      vib.csv  -> columnas ax, ay, az   (fs_vib Hz)
-      aux.csv  -> columnas temp_c, dp_bar (fs_aux Hz)
-      meta.json -> {"etiqueta": "desgaste", "rpm": 1800, ...}
-    """
-    raise NotImplementedError("Implementar cuando esté definido el formato de los datos reales.")
+
+def cargar_csv(cfg: dict) -> list[Grabacion]:
+    """Carga todas las carpetas de `cfg["ruta"]` escritas en el estándar de datos."""
+    grabs = []
+    for meta_f in sorted(Path(cfg["ruta"]).glob("*/meta.json")):
+        carpeta = meta_f.parent
+        meta = json.loads(meta_f.read_text(encoding="utf-8"))
+        vib = np.loadtxt(carpeta / "vib.csv", delimiter=",", skiprows=1, ndmin=2)[:, 1:].T
+        aux = np.loadtxt(carpeta / "aux.csv", delimiter=",", skiprows=1, ndmin=2)[:, 1:].T
+        extra = {k: v for k, v in meta.items() if k not in ("id", "etiqueta", "fs_vib", "fs_aux")}
+        grabs.append(Grabacion(
+            # contiguos en C: el layout de memoria altera la suma en float32 (p. ej. en el Normalizador)
+            vib=np.ascontiguousarray(vib, dtype=np.float32), aux=np.ascontiguousarray(aux, dtype=np.float32),
+            etiqueta=CLASES.index(meta["etiqueta"]), id=meta["id"],
+            fs_vib=float(meta["fs_vib"]), fs_aux=float(meta["fs_aux"]), meta=extra,
+        ))
+    return grabs
 
 
 def split_por_grabacion(grabs: list[Grabacion], fracciones=(0.7, 0.15, 0.15), semilla: int = 0):
@@ -53,20 +77,25 @@ def split_por_grabacion(grabs: list[Grabacion], fracciones=(0.7, 0.15, 0.15), se
     return tr, va, te
 
 
-def ventanear(grabs: list[Grabacion], largo: int, salto: int):
+def ventanear(grabs: list[Grabacion], largo: int, salto: int, contexto_aux_s: float | None = None):
     """Corta ventanas sincronizadas de vibración y auxiliares.
+
+    Los auxiliares (lentos) se toman como el CONTEXTO que termina donde termina la ventana de vibración:
+    `contexto_aux_s` segundos hacia atrás (por defecto, el equivalente en tiempo de la ventana de vibración).
+    Si al inicio de la grabación no hay historia suficiente, se rellena con la primera muestra.
 
     Devuelve vib (N, 3, largo), aux (N, 2, largo_aux), y (N,), ids (N,)
     """
     V, A, Y, I = [], [], [], []
     for g in grabs:
-        ratio = g.fs_aux / g.fs_vib
-        largo_aux = max(int(round(largo * ratio)), 1)
+        ctx_s = contexto_aux_s if contexto_aux_s is not None else largo / g.fs_vib
+        largo_aux = max(int(round(ctx_s * g.fs_aux)), 1)
         for ini in range(0, g.vib.shape[1] - largo + 1, salto):
-            ia = int(ini * ratio)
-            a = g.aux[:, ia : ia + largo_aux]
-            if a.shape[1] < largo_aux:  # borde final
-                a = np.pad(a, ((0, 0), (0, largo_aux - a.shape[1])), mode="edge")
+            ultimo = int((ini + largo) / g.fs_vib * g.fs_aux + 1e-9)  # última muestra aux disponible al final de la ventana
+            ultimo = min(ultimo, g.aux.shape[1] - 1)
+            a = g.aux[:, max(ultimo - largo_aux + 1, 0) : ultimo + 1]
+            if a.shape[1] < largo_aux:  # sin historia suficiente al inicio
+                a = np.pad(a, ((0, 0), (largo_aux - a.shape[1], 0)), mode="edge")
             V.append(g.vib[:, ini : ini + largo])
             A.append(a)
             Y.append(g.etiqueta)
@@ -107,7 +136,7 @@ def preparar(cfg: dict, semilla_split: int = 0):
     grabs = cargar_grabaciones(cfg["datos"])
     tr, va, te = split_por_grabacion(grabs, semilla=semilla_split)
     w = cfg["ventana"]
-    conj = {n: ventanear(s, w["largo"], w["salto"]) for n, s in (("train", tr), ("val", va), ("test", te))}
+    conj = {n: ventanear(s, w["largo"], w["salto"], w.get("contexto_aux_s")) for n, s in (("train", tr), ("val", va), ("test", te))}
     norm = Normalizador().ajustar(conj["train"][0], conj["train"][1])
     ds = {}
     for n, (v, a, y, _) in conj.items():

@@ -6,4 +6,5 @@ pyyaml
 onnx
 onnxruntime
 mlflow
+pytest
 # Raspberry Pi: solo numpy + onnxruntime (ver edge/benchmark_edge.py)

@@ -5,6 +5,7 @@ Registro por sesión de lo hecho, los comandos ejecutados, los resultados y las 
 | Fecha | Sesión | Tema |
 |---|---|---|
 | 2026-10-14 | [01](2026-10-14_sesion-01_pipeline-tinyops.md) | Pipeline TinyOps de punta a punta y comparación LSTM vs. Transformer con datos simulados |
+| 2026-12-14 | [02](2026-12-14_sesion-02_estandar-datos-tdd.md) | Estándar de datos para el microcontrolador, simulador corregido y pruebas (TDD) |
 
 ## Convención
 
