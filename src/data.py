@@ -77,12 +77,35 @@ def split_por_grabacion(grabs: list[Grabacion], fracciones=(0.7, 0.15, 0.15), se
     return tr, va, te
 
 
-def ventanear(grabs: list[Grabacion], largo: int, salto: int, contexto_aux_s: float | None = None):
+def pliegues_por_grabacion(grabs: list[Grabacion], k: int = 5, semilla: int = 0):
+    """Validación cruzada estratificada por clase y por GRABACIÓN: devuelve k tuplas (train, val, test).
+
+    Cada grabación es test en exactamente un pliegue; lo que queda se parte en train/val (85/15) por grabación.
+    Con pocas grabaciones reales es más fiable que un único split.
+    """
+    por_clase = {c: [g for g in grabs if g.etiqueta == c] for c in sorted({g.etiqueta for g in grabs})}
+    if min(len(v) for v in por_clase.values()) < k:
+        raise ValueError(f"k={k} es mayor que las grabaciones de la clase más pequeña ({min(len(v) for v in por_clase.values())})")
+    rng = np.random.default_rng(semilla)
+    folds = [[] for _ in range(k)]
+    for gc in por_clase.values():
+        for j, i in enumerate(rng.permutation(len(gc))):
+            folds[j % k].append(gc[i])
+    pliegues = []
+    for f, te in enumerate(folds):
+        ids_te = {g.id for g in te}
+        tr, va, sobrante = split_por_grabacion([g for g in grabs if g.id not in ids_te], fracciones=(0.85, 0.15, 0.0), semilla=semilla + f)
+        pliegues.append((tr + sobrante, va, te))
+    return pliegues
+
+
+def ventanear(grabs: list[Grabacion], largo: int, salto: int, contexto_aux_s: float | None = None, quitar_dc: bool = False):
     """Corta ventanas sincronizadas de vibración y auxiliares.
 
     Los auxiliares (lentos) se toman como el CONTEXTO que termina donde termina la ventana de vibración:
     `contexto_aux_s` segundos hacia atrás (por defecto, el equivalente en tiempo de la ventana de vibración).
     Si al inicio de la grabación no hay historia suficiente, se rellena con la primera muestra.
+    Con `quitar_dc` cada ventana de vibración queda con media cero por eje (un acelerómetro real mide ~1 g de gravedad).
 
     Devuelve vib (N, 3, largo), aux (N, 2, largo_aux), y (N,), ids (N,)
     """
@@ -96,7 +119,8 @@ def ventanear(grabs: list[Grabacion], largo: int, salto: int, contexto_aux_s: fl
             a = g.aux[:, max(ultimo - largo_aux + 1, 0) : ultimo + 1]
             if a.shape[1] < largo_aux:  # sin historia suficiente al inicio
                 a = np.pad(a, ((0, 0), (largo_aux - a.shape[1], 0)), mode="edge")
-            V.append(g.vib[:, ini : ini + largo])
+            v = g.vib[:, ini : ini + largo]
+            V.append(v - v.mean(axis=1, keepdims=True) if quitar_dc else v)
             A.append(a)
             Y.append(g.etiqueta)
             I.append(g.id)
@@ -141,6 +165,8 @@ def preparar_grabaciones(cfg: dict, semilla_split: int = 0):
     """Carga y parte las grabaciones en (train, val, test): la primera mitad de `preparar`."""
     d = cfg["datos"]
     grabs = cargar_grabaciones(d)
+    if "cv" in d:  # validación cruzada: este run usa el pliegue pedido
+        return pliegues_por_grabacion(grabs, d["cv"]["k"], semilla_split)[d["cv"]["pliegue"]]
     if "test" in d:
         # Test fuera de distribución: viene de su propio bloque; train/val se parten solo entre sí.
         tr, va, sobrante = split_por_grabacion(grabs, fracciones=(0.85, 0.15, 0.0), semilla=semilla_split)
@@ -158,7 +184,7 @@ def preparar(cfg: dict, semilla_split: int = 0):
     """Pipeline completo de datos. Devuelve datasets y metadatos."""
     tr, va, te = preparar_grabaciones(cfg, semilla_split)
     w = cfg["ventana"]
-    conj = {n: ventanear(s, w["largo"], w["salto"], w.get("contexto_aux_s")) for n, s in (("train", tr), ("val", va), ("test", te))}
+    conj = {n: ventanear(s, w["largo"], w["salto"], w.get("contexto_aux_s"), w.get("quitar_dc", False)) for n, s in (("train", tr), ("val", va), ("test", te))}
     norm = Normalizador().ajustar(conj["train"][0], conj["train"][1])
     ds = {}
     for n, (v, a, y, ids) in conj.items():

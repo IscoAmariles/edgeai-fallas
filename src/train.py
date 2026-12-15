@@ -185,12 +185,18 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--device", default="auto", help="auto | cpu | cuda")
+    ap.add_argument("--pliegues", type=int, help="validación cruzada por grabación con K pliegues (usar con --pliegue)")
+    ap.add_argument("--pliegue", type=int, default=0, help="pliegue de test a usar (0..K-1)")
     ap.add_argument("--entradas", choices=["vib", "aux", "ambas"], help="ablación: entrenar solo con vibración o solo con auxiliares")
     args = ap.parse_args()
     disp = elegir_dispositivo(args.device)
     print(f"Entrenando en: {disp}" + (f" ({torch.cuda.get_device_name(0)})" if disp == "cuda" else
           "  (sin GPU CUDA disponible para PyTorch)"))
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    sufijo = ""
+    if args.pliegues:  # cada pliegue queda en runs/<exp>/seed<s>_f<pliegue>/ y summarize los agrupa como un experimento
+        cfg["datos"]["cv"] = {"k": args.pliegues, "pliegue": args.pliegue}
+        sufijo = f"_f{args.pliegue}"
     if args.entradas:  # el config guardado en la corrida refleja la ablación, así que es reproducible
         cfg["modelo"].setdefault("params", {})["entradas"] = args.entradas
         cfg["nombre"] = f"{cfg['nombre']}_{args.entradas}"
@@ -201,7 +207,7 @@ def main():
     print(f"Datos: {info['n_grabaciones']} grabaciones | {info['n_ventanas']} ventanas")
 
     for s in args.seeds:
-        salida = RAIZ / "runs" / cfg["nombre"] / f"seed{s}"
+        salida = RAIZ / "runs" / cfg["nombre"] / f"seed{s}{sufijo}"
         metr = entrenar_una(cfg, ds, info, s, salida, disp)
         print(f"==> {cfg['nombre']} s{s}: acc {metr['test']['accuracy']:.4f} | f1 {metr['test']['f1_macro']:.4f} | "
               f"{metr['parametros']} params | {metr['latencia_cpu_local']['mediana_ms']:.2f} ms (CPU local)")

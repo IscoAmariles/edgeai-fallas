@@ -1,0 +1,52 @@
+nombre: transformer_sensor_con_dc
+escenario: sensor_con_dc   # distribución amplia, largo 1024; sensor=realista, quitar_dc=True
+semilla_split: 0          # fija: todos los modelos se comparan sobre las mismas grabaciones
+mlflow: true
+
+datos:
+  fuente: simulado        # simulado | archivos (estándar de datos, ver docs/estandar_datos.md)
+  simulado:               # train y val: distribución AMPLIA (cubre las condiciones difíciles)
+    n_por_clase: 60
+    duracion_s: 10.0
+    fs_vib: 3200.0
+    fs_aux: 10.0
+    rpm_rango: [800, 4200]
+    sev_rango: [0.05, 1.0]
+    ruido_rango: [0.03, 0.25]
+    temp_base_rango: [25, 65]
+    sensor: {rango_g: 16.0, bits: 13, offset_g: [[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0]]}   # tipo ADXL345; orientación de montaje desconocida
+    semilla: 0
+  test:                   # misma distribución, grabaciones nuevas (semilla distinta)
+    n_por_clase: 20
+    duracion_s: 10.0
+    fs_vib: 3200.0
+    fs_aux: 10.0
+    rpm_rango: [800, 4200]
+    sev_rango: [0.05, 1.0]
+    ruido_rango: [0.03, 0.25]
+    temp_base_rango: [25, 65]
+    sensor: {rango_g: 16.0, bits: 13, offset_g: [[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0]]}   # tipo ADXL345; orientación de montaje desconocida
+    semilla: 1
+
+ventana:
+  largo: 1024            # 0.32 s a 3200 Hz (múltiplo del parche)
+  salto: 512            # 50 % de traslape
+  quitar_dc: true         # media cero por eje en cada ventana de vibración
+  contexto_aux_s: 2.0     # historia de temperatura y dP (20 muestras a 10 Hz) que termina con la ventana
+
+modelo:
+  tipo: transformer
+  params:
+    d: 64
+    parche: 32
+    capas: 2
+    cabezas: 4
+    ff: 128
+    dropout: 0.1
+
+entrenamiento:
+  epocas: 30
+  batch: 64
+  lr: 0.001
+  weight_decay: 0.01
+  paciencia: 6

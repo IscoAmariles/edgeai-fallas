@@ -34,3 +34,32 @@ def test_temp_base_rango_permite_deriva_entre_maquinas():
              if CLASES[g.etiqueta] == "normal"]
     medias = [g.aux[0].mean() for g in grabs]
     assert max(medias) - min(medias) > 30  # con el rango por defecto (38-50 °C) no pasaría de ~12
+
+
+# ---- Seam A (Sesión 06): modelo de sensor -------------------------------------------------------------
+def _grabs_sensor(sensor, **kw):
+    return generar_grabaciones(n_por_clase=2, duracion_s=2.0, fs_vib=3200.0, sev_rango=(1.0, 1.0), sensor=sensor, semilla=7, **kw)
+
+
+def test_offset_continuo_por_eje_aparece_en_la_media_y_en_meta():
+    # gravedad sobre z (~1 g) y pequeños offsets en x e y
+    sensor = {"offset_g": [[0.3, 0.3], [-0.2, -0.2], [1.0, 1.0]]}
+    for g in _grabs_sensor(sensor):
+        np.testing.assert_allclose(g.vib.mean(axis=1), [0.3, -0.2, 1.0], atol=0.05)
+        assert g.meta["offset_g"] == [0.3, -0.2, 1.0]
+
+
+def test_el_acelerometro_satura_en_su_rango():
+    # offset de 1.9 g con un rango de ±2 g: la vibración empuja la señal contra el tope
+    for g in _grabs_sensor({"rango_g": 2.0, "offset_g": [[1.9, 1.9]] * 3}):
+        assert g.vib.max() == 2.0 and g.vib.min() >= -2.0
+        assert (g.vib == 2.0).sum() > 0   # realmente se recorta, no solo queda por debajo
+
+
+def test_la_senal_se_cuantiza_al_paso_del_adc():
+    # ±2 g con 8 bits: paso = 4 / 256 = 2**-6 g (exacto en float32)
+    paso = 2.0 ** -6
+    for g in _grabs_sensor({"rango_g": 2.0, "bits": 8}):
+        cuentas = g.vib / paso
+        np.testing.assert_array_equal(cuentas, np.round(cuentas))
+        assert len(np.unique(g.vib)) < 300   # a lo sumo 256 niveles

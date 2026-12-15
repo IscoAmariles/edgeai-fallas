@@ -106,6 +106,25 @@ def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng, ruido
     return x.astype(np.float32), info
 
 
+def _aplicar_sensor(vib: np.ndarray, sensor: dict, rng):
+    """Defectos del acelerómetro real sobre la señal ideal. Devuelve (señal float32, info para meta).
+
+    sensor["offset_g"]: por eje, rango [min, max] del offset continuo (la gravedad pone ~1 g en un eje).
+    sensor["rango_g"]:  el acelerómetro satura en ±rango_g.
+    sensor["bits"]:     resolución del ADC (requiere rango_g): paso = 2 * rango_g / 2**bits.
+    Orden de aplicación: offset -> saturación -> cuantización.
+    """
+    offset = [float(rng.uniform(*r)) for r in sensor.get("offset_g", [[0.0, 0.0]] * 3)]
+    x = vib.astype(np.float64) + np.array(offset)[:, None]
+    rango = sensor.get("rango_g")
+    if rango is not None:
+        x = np.clip(x, -rango, rango)
+        if "bits" in sensor:
+            paso = 2 * rango / 2 ** sensor["bits"]
+            x = np.clip(np.round(x / paso) * paso, -rango, rango - paso)  # el ADC no representa +rango exacto
+    return x.astype(np.float32), {"offset_g": offset}
+
+
 def _auxiliares(clase: str, sev: float, fs: float, n: int, rng, temp_base_rango=(38, 50)) -> np.ndarray:
     t = np.arange(n) / fs
     dT, ddp, sdp = FIRMAS_AUX[clase]
@@ -125,6 +144,7 @@ def generar_grabaciones(
     sev_rango=(0.2, 1.0),
     ruido_rango=(0.03, 0.12),
     temp_base_rango=(38, 50),
+    sensor: dict | None = None,
     semilla: int = 0,
 ) -> list[Grabacion]:
     rng = np.random.default_rng(semilla)
@@ -136,6 +156,9 @@ def generar_grabaciones(
             rpm = rng.uniform(*rpm_rango)
             sev = 0.0 if clase == "normal" else rng.uniform(*sev_rango)
             vib, info = _vibracion(clase, rpm, sev, fs_vib, n_vib, rng, ruido_rango)
+            if sensor:
+                vib, info_s = _aplicar_sensor(vib, sensor, rng)
+                info = {**info, **info_s}
             grabs.append(
                 Grabacion(
                     vib=vib,

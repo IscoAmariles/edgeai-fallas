@@ -20,7 +20,7 @@ import numpy as np
 import onnxruntime as ort
 
 
-def ventanear(vib, aux, fs_vib, fs_aux, largo, salto, contexto_aux_s=None):
+def ventanear(vib, aux, fs_vib, fs_aux, largo, salto, contexto_aux_s=None, quitar_dc=False):
     """Mismas ventanas que src/data.py::ventanear. vib (3,N), aux (2,M) -> V (n,3,largo), A (n,2,largo_aux).
 
     Los auxiliares son el contexto de `contexto_aux_s` segundos que termina donde termina la ventana de vibración
@@ -34,7 +34,8 @@ def ventanear(vib, aux, fs_vib, fs_aux, largo, salto, contexto_aux_s=None):
         a = aux[:, max(ultimo - largo_aux + 1, 0) : ultimo + 1]
         if a.shape[1] < largo_aux:
             a = np.pad(a, ((0, 0), (largo_aux - a.shape[1], 0)), mode="edge")
-        V.append(vib[:, ini : ini + largo])
+        v = vib[:, ini : ini + largo]
+        V.append(v - v.mean(axis=1, keepdims=True) if quitar_dc else v)
         A.append(a)
     return np.stack(V), np.stack(A)
 
@@ -67,7 +68,7 @@ class Bundle:
 
     def predecir_grabacion(self, vib, aux):
         c = self.cfg
-        V, A = ventanear(vib, aux, c["fs_vib"], c["fs_aux"], c["largo"], c["salto"], c["contexto_aux_s"])
+        V, A = ventanear(vib, aux, c["fs_vib"], c["fs_aux"], c["largo"], c["salto"], c["contexto_aux_s"], c.get("quitar_dc", False))
         logits = np.concatenate([self.predecir_ventana(V[i : i + 1], A[i : i + 1]) for i in range(len(V))])
         preds = logits.argmax(1)
         return {"logits": logits, "preds": preds, "clase_voto": int(np.bincount(preds).argmax())}

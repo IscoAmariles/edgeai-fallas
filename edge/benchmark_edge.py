@@ -86,7 +86,7 @@ def medir_bundle(carpeta_modelo, precision="int8", hilos=1, n_iter=500) -> dict:
         pred = list(map(int, b.predecir_grabacion(vib, aux)["preds"]))
         iguales += sum(p == r for p, r in zip(pred, ref[carpeta.name]))
         total += max(len(pred), len(ref[carpeta.name]))
-        V, A = ventanear(vib, aux, c["fs_vib"], c["fs_aux"], c["largo"], c["salto"], c["contexto_aux_s"])
+        V, A = ventanear(vib, aux, c["fs_vib"], c["fs_aux"], c["largo"], c["salto"], c["contexto_aux_s"], c.get("quitar_dc", False))
         ventanas += [(V[i : i + 1], A[i : i + 1]) for i in range(len(V))]
 
     for v, a in ventanas[:10]:  # calentamiento

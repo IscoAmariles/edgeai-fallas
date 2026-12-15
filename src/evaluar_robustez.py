@@ -43,7 +43,7 @@ def cargar(run: Path):
 @torch.no_grad()
 def evaluar(modelo, norm, cfg, grabs):
     w = cfg["ventana"]
-    v, a, y, ids = ventanear(grabs, w["largo"], w["salto"], w.get("contexto_aux_s"))
+    v, a, y, ids = ventanear(grabs, w["largo"], w["salto"], w.get("contexto_aux_s"), w.get("quitar_dc", False))
     v, a = norm.aplicar(v, a)
     pred = np.concatenate([modelo(torch.from_numpy(v[i:i + 512]), torch.from_numpy(a[i:i + 512])).argmax(1).numpy()
                            for i in range(0, len(y), 512)])
@@ -71,12 +71,15 @@ def main():
     ap.add_argument("--semillas", type=int, default=10)
     ap.add_argument("--runs-escenario", help="evaluar los modelos de OTRO escenario (por defecto, el mismo)")
     ap.add_argument("--n-por-clase", type=int, default=10)
+    ap.add_argument("--sensor", help='JSON de perfil de sensor: añade la condición "+ sensor" (offset, saturación, cuantización)')
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
     cfg0 = yaml.safe_load((RAIZ / "configs" / f"transformer_{a.escenario}.yaml").read_text(encoding="utf-8"))
     base = {**cfg0["datos"]["simulado"], "n_por_clase": a.n_por_clase, "semilla": 777}
     conds = condiciones(base, cfg0["datos"]["test"])
+    if a.sensor:
+        conds["+ sensor realista"] = {"sensor": json.loads(a.sensor)}
     conjuntos = {n: generar_grabaciones(**{**base, **ov}) for n, ov in conds.items()}  # mismas grabaciones para todos los modelos
 
     print(f"## Robustez por factor — condiciones de {a.escenario}, modelos de {a.runs_escenario or a.escenario} ({a.semillas} semillas, {a.n_por_clase * 4} grabaciones por condición)\n")

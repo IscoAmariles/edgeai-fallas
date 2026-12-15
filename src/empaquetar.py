@@ -35,7 +35,7 @@ def _referencia(onnx_path: Path, grabs, norm: Normalizador, w: dict) -> dict:
     sesion = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     ref = {}
     for g in grabs:
-        v, a, _, _ = ventanear([g], w["largo"], w["salto"], w.get("contexto_aux_s"))
+        v, a, _, _ = ventanear([g], w["largo"], w["salto"], w.get("contexto_aux_s"), w.get("quitar_dc", False))
         v, a = norm.aplicar(v, a)
         ref[g.id] = [int(sesion.run(None, {"vib": v[i : i + 1], "aux": a[i : i + 1]})[0].argmax()) for i in range(len(v))]
     return ref
@@ -67,6 +67,7 @@ def empaquetar(runs, destino, muestras_por_clase: int = 1) -> Path:
             "nombre": cfg["nombre"], "semilla": run.name, "escenario": cfg.get("escenario"), "modelo": cfg["modelo"]["tipo"],
             "clases": info["clases"], "fs_vib": grabs[0].fs_vib, "fs_aux": grabs[0].fs_aux,
             "largo": w["largo"], "salto": w["salto"], "contexto_aux_s": w.get("contexto_aux_s"),
+            "quitar_dc": bool(w.get("quitar_dc", False)),
         }
         (m / "edge_config.json").write_text(json.dumps(edge_cfg, indent=2), encoding="utf-8")
 
