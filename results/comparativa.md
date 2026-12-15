@@ -76,6 +76,54 @@ Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
 Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
 **Seleccionado:** ninguno cumple aún
 
+## Escenario: nosensor_con_dc
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_nosensor_con_dc | cnn | 5 | 36,724 | 0.9771 ± 0.0059 | 0.9772 ± 0.0058 | 0.9771 ± 0.0060 | [0.988, 1.000] | 0.22 ± 0.02 | 47 ± 0 | Sí |
+| lstm_nosensor_con_dc | lstm | 5 | 78,324 | 0.9793 ± 0.0022 | 0.9793 ± 0.0022 | 0.9793 ± 0.0022 | [0.970, 1.000] | 0.25 ± 0.01 | 90 ± 0 | Sí |
+| transformer_nosensor_con_dc | transformer | 5 | 80,884 | 0.9868 ± 0.0031 | 0.9868 ± 0.0031 | 0.9867 ± 0.0029 | [1.000, 1.000] | 0.36 ± 0.01 | 129 ± 0 | Sí |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** cnn_nosensor_con_dc
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_nosensor_con_dc vs. lstm_nosensor_con_dc: p = 0.4633
+- cnn_nosensor_con_dc vs. transformer_nosensor_con_dc: p = 0.0465
+- lstm_nosensor_con_dc vs. transformer_nosensor_con_dc: p = 0.0160
+
+## Escenario: sensor_con_dc
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_sensor_con_dc | cnn | 5 | 36,724 | 0.9722 ± 0.0041 | 0.9721 ± 0.0042 | 0.9721 ± 0.0040 | [0.938, 1.000] | 0.22 ± 0.04 | 47 ± 0 | Sí |
+| lstm_sensor_con_dc | lstm | 5 | 78,324 | 0.9602 ± 0.0075 | 0.9600 ± 0.0076 | 0.9600 ± 0.0075 | [0.918, 0.997] | 0.19 ± 0.03 | 90 ± 0 | Sí |
+| transformer_sensor_con_dc | transformer | 5 | 80,884 | 0.9630 ± 0.0066 | 0.9627 ± 0.0067 | 0.9629 ± 0.0066 | [0.922, 0.997] | 0.29 ± 0.07 | 129 ± 0 | Sí |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** cnn_sensor_con_dc
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_sensor_con_dc vs. lstm_sensor_con_dc: p = 0.0278
+- cnn_sensor_con_dc vs. transformer_sensor_con_dc: p = 0.0556
+- lstm_sensor_con_dc vs. transformer_sensor_con_dc: p = 0.6004
+
+## Escenario: sensor_sin_dc
+
+| Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cnn_sensor_sin_dc | cnn | 5 | 36,724 | 0.8350 ± 0.0112 | 0.8365 ± 0.0107 | 0.8326 ± 0.0106 | [0.770, 0.910] | 0.23 ± 0.04 | 47 ± 0 | No |
+| lstm_sensor_sin_dc | lstm | 5 | 78,324 | 0.4448 ± 0.0400 | 0.4440 ± 0.0455 | 0.4459 ± 0.0396 | [0.360, 0.520] | 0.20 ± 0.05 | 90 ± 0 | No |
+| transformer_sensor_sin_dc | transformer | 5 | 80,884 | 0.8702 ± 0.0144 | 0.8705 ± 0.0146 | 0.8704 ± 0.0145 | [0.815, 0.932] | 0.24 ± 0.05 | 129 ± 0 | No |
+
+Criterio: accuracy INT8 ≥ 0.95 y latencia INT8 ≤ 50 ms; desempate por `kb_int8` (menor gana).
+**Seleccionado:** ninguno cumple aún
+
+Mann-Whitney sobre la accuracy INT8 por semilla (p bilateral):
+- cnn_sensor_sin_dc vs. lstm_sensor_sin_dc: p = 0.0079
+- cnn_sensor_sin_dc vs. transformer_sensor_sin_dc: p = 0.0159
+- lstm_sensor_sin_dc vs. transformer_sensor_sin_dc: p = 0.0079
+
 ## Escenario: s01_base
 
 | Experimento | Modelo | Semillas | Parámetros | Accuracy FP32 | F1-macro FP32 | Accuracy INT8 | IC 95 % por grabación | Latencia INT8 (ms) | Tamaño INT8 (KB) | Cumple metas |

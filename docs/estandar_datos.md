@@ -45,6 +45,10 @@ Una carpeta por grabación (una grabación = máquina en condición fija durante
 | `maquina`, `fecha`, `sensores` | recomendado | Equipo, fecha ISO y modelos/posición de sensores. |
 | `severidad` | opcional | 0–1 si se conoce (solo se usa para análisis). |
 
+### Offset de gravedad y orientación del sensor
+
+Un acelerómetro MEMS mide también la gravedad: ~1 g sobre el eje vertical, con signo y eje que dependen de cómo se monte. En simulación, sin tratarlo, los modelos colapsan (accuracy ≈ 0,4); quitando la media de cada ventana (`ventana.quitar_dc: true`) se recupera casi todo sin costo medido. Por eso `vib.csv` se entrega **tal como lo mide el sensor** (con su offset) y el pipeline lo quita; en `meta.json` conviene registrar en `sensores` la orientación de montaje y el rango/resolución del acelerómetro.
+
 ## 3. Validación
 
 `python src/validar_datos.py <carpeta>` revisa por grabación: NaN, huecos en `t_s` (> 1,5 periodos), `fs` real contra la declarada (tolerancia 2 %), saturación del acelerómetro (|a| ≥ 99,9 % del rango) y etiquetas válidas. Sale con código 1 si encuentra algo.
