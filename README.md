@@ -74,6 +74,8 @@ La cifra válida para la tesis es la medida en la Raspberry; si `coincidencia_co
 python src/simulate.py --exportar data/sim/base --n-por-clase 10   # datos simulados en el estándar
 python src/validar_datos.py data/sim/base                          # primer paso al recibir datos reales
 ```
+Plan de captura (cuántas grabaciones, condiciones y protocolo): `docs/plan_captura_datos.md`; cifras con `python src/tamano_muestra.py`.
+
 En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja de ruta completa en la bitácora.
 
 ## Pendientes
@@ -92,7 +94,7 @@ En el config: `datos: {fuente: archivos, archivos: {ruta: data/sim/base}}`. Hoja
 configs/   experimentos (.yaml) y criterio de selección
 src/       simulate, data, models, train, export, empaquetar, summarize, estadistica, validar_datos, analisis_errores, evaluar_robustez
 tests/     pruebas automáticas (pytest)
-docs/      estandar_datos.md (contrato con el microcontrolador)
+docs/      estandar_datos.md (contrato con el microcontrolador), plan_captura_datos.md
 edge/      inferencia, adquisición serial y benchmark para la Raspberry Pi
 data/      datos reales (NO se suben a git)
 results/   tablas y figuras para la tesis

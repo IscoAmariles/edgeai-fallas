@@ -10,6 +10,7 @@ Registro por sesión de lo hecho, los comandos ejecutados, los resultados y las 
 | 2026-12-14 | [04](2026-12-14_sesion-04_cobertura-y-metas.md) | Diagnóstico por factor, cobertura de entrenamiento amplia, largo de ventana y metas |
 | 2026-12-14 | [05](2026-12-14_sesion-05_borde-sin-raspberry.md) | Borde sin Raspberry: inferencia de punta a punta, protocolo serial, paquete y benchmark |
 | 2026-12-14 | [06](2026-12-14_sesion-06_datos-reales-imperfectos.md) | Modelo de sensor, quitar componente continua y validación cruzada por grabación |
+| 2026-12-14 | [07](2026-12-14_sesion-07_plan-de-captura.md) | Plan de captura de datos: tamaños de muestra, curva de aprendizaje y protocolo |
 
 ## Convención
 
