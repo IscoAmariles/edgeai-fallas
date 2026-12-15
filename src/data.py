@@ -121,8 +121,9 @@ class Normalizador:
 
 
 class VentanasDS(Dataset):
-    def __init__(self, vib, aux, y):
+    def __init__(self, vib, aux, y, ids=None):
         self.vib, self.aux, self.y = torch.from_numpy(vib), torch.from_numpy(aux), torch.from_numpy(y)
+        self.ids = ids  # id de la grabación de cada ventana (para evaluar por grabación)
 
     def __len__(self):
         return len(self.y)
@@ -131,20 +132,36 @@ class VentanasDS(Dataset):
         return self.vib[i], self.aux[i], self.y[i]
 
 
+def _rango_rpm(grabs: list[Grabacion]):
+    rpm = [g.meta["rpm"] for g in grabs if "rpm" in g.meta]
+    return [min(rpm), max(rpm)] if rpm else None
+
+
 def preparar(cfg: dict, semilla_split: int = 0):
     """Pipeline completo de datos. Devuelve datasets y metadatos."""
-    grabs = cargar_grabaciones(cfg["datos"])
-    tr, va, te = split_por_grabacion(grabs, semilla=semilla_split)
+    d = cfg["datos"]
+    grabs = cargar_grabaciones(d)
+    if "test" in d:
+        # Test fuera de distribución: viene de su propio bloque; train/val se parten solo entre sí.
+        tr, va, sobrante = split_por_grabacion(grabs, fracciones=(0.85, 0.15, 0.0), semilla=semilla_split)
+        tr += sobrante  # el redondeo puede dejar alguna grabación fuera: se queda en train
+        clave = "simulado" if d["fuente"] == "simulado" else ("archivos" if "archivos" in d else "csv")
+        te = cargar_grabaciones({"fuente": d["fuente"], clave: d["test"]})
+        for g in te:
+            g.id = "test_" + g.id  # evita colisión de ids con las grabaciones de train/val
+    else:
+        tr, va, te = split_por_grabacion(grabs, semilla=semilla_split)
     w = cfg["ventana"]
     conj = {n: ventanear(s, w["largo"], w["salto"], w.get("contexto_aux_s")) for n, s in (("train", tr), ("val", va), ("test", te))}
     norm = Normalizador().ajustar(conj["train"][0], conj["train"][1])
     ds = {}
-    for n, (v, a, y, _) in conj.items():
+    for n, (v, a, y, ids) in conj.items():
         v, a = norm.aplicar(v, a)
-        ds[n] = VentanasDS(v, a, y)
+        ds[n] = VentanasDS(v, a, y, ids)
     info = {
         "clases": CLASES,
         "n_grabaciones": {"train": len(tr), "val": len(va), "test": len(te)},
+        "rango_rpm": {n: _rango_rpm(sg) for n, sg in (("train", tr), ("val", va), ("test", te))},
         "n_ventanas": {n: len(d) for n, d in ds.items()},
         "forma_vib": list(ds["train"].vib.shape[1:]),
         "forma_aux": list(ds["train"].aux.shape[1:]),

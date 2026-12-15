@@ -38,13 +38,17 @@ def fijar_semilla(s: int):
 
 
 @torch.no_grad()
-def evaluar(modelo, loader, disp="cpu"):
+def predecir(modelo, loader, disp="cpu"):
     modelo.eval()
     ys, ps = [], []
     for v, a, y in loader:
         ps.append(modelo(v.to(disp), a.to(disp)).argmax(1).cpu())
         ys.append(y)
-    y, p = torch.cat(ys).numpy(), torch.cat(ps).numpy()
+    return torch.cat(ys).numpy(), torch.cat(ps).numpy()
+
+
+def evaluar(modelo, loader, disp="cpu"):
+    y, p = predecir(modelo, loader, disp)
     return {
         "accuracy": float(accuracy_score(y, p)),
         "f1_macro": float(f1_score(y, p, average="macro")),
@@ -120,6 +124,7 @@ def entrenar_una(cfg, ds, info, semilla: int, salida: Path, disp: str = "cpu"):
     test = evaluar(modelo, dl_te)
     metr = {
         "experimento": cfg["nombre"],
+        "escenario": cfg.get("escenario", "sin_escenario"),
         "modelo": m["tipo"],
         "semilla": semilla,
         "parametros": contar_parametros(modelo),
@@ -133,6 +138,8 @@ def entrenar_una(cfg, ds, info, semilla: int, salida: Path, disp: str = "cpu"):
     }
     salida.mkdir(parents=True, exist_ok=True)
     torch.save(modelo.state_dict(), salida / "model.pt")  # ya en CPU
+    y_t, p_t = predecir(modelo, dl_te)
+    np.savez(salida / "test_predicciones.npz", ids=ds["test"].ids, y=y_t, pred=p_t)  # para IC por grabación
     (salida / "metrics.json").write_text(json.dumps(metr, indent=2, ensure_ascii=False))
     (salida / "config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True))
     (salida / "data_info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False))
@@ -178,11 +185,16 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--device", default="auto", help="auto | cpu | cuda")
+    ap.add_argument("--entradas", choices=["vib", "aux", "ambas"], help="ablación: entrenar solo con vibración o solo con auxiliares")
     args = ap.parse_args()
     disp = elegir_dispositivo(args.device)
     print(f"Entrenando en: {disp}" + (f" ({torch.cuda.get_device_name(0)})" if disp == "cuda" else
           "  (sin GPU CUDA disponible para PyTorch)"))
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.entradas:  # el config guardado en la corrida refleja la ablación, así que es reproducible
+        cfg["modelo"].setdefault("params", {})["entradas"] = args.entradas
+        cfg["nombre"] = f"{cfg['nombre']}_{args.entradas}"
+        cfg["escenario"] = f"{cfg.get('escenario', 'sin_escenario')}_ablacion"
 
     # El split de datos usa una semilla FIJA: todos los modelos se comparan sobre las mismas grabaciones.
     ds, info = preparar(cfg, semilla_split=cfg.get("semilla_split", 0))

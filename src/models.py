@@ -64,8 +64,13 @@ class CodCNN(nn.Module):
 
 
 class ClasificadorFallas(nn.Module):
-    def __init__(self, tipo: str, forma_vib, forma_aux, n_clases: int, d: int = 64, parche: int = 32, d_aux: int = 16, **kw):
+    def __init__(self, tipo: str, forma_vib, forma_aux, n_clases: int, d: int = 64, parche: int = 32, d_aux: int = 16,
+                 entradas: str = "ambas", **kw):
         super().__init__()
+        # Ablación: "vib" (ignora temperatura y dP), "aux" (ignora la vibración) o "ambas".
+        if entradas not in ("vib", "aux", "ambas"):
+            raise ValueError(f"entradas debe ser vib | aux | ambas, no {entradas!r}")
+        self.entradas = entradas
         c, L = forma_vib
         assert L % parche == 0, "El largo de ventana debe ser múltiplo del parche"
         n_tok = L // parche
@@ -94,6 +99,10 @@ class ClasificadorFallas(nn.Module):
     def forward(self, vib, aux):
         h = self.cod(self.embed(vib))
         z = self.aux(self._estad_aux(aux))
+        if self.entradas == "vib":
+            z = torch.zeros_like(z)
+        elif self.entradas == "aux":
+            h = torch.zeros_like(h)
         return self.cabeza(torch.cat([h, z], dim=1))
 
 

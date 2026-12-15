@@ -1,4 +1,5 @@
 nombre: cnn_sim_s02
+escenario: s02_base       # agrupa las corridas en la tabla de summarize.py
 semilla_split: 0          # fija: todos los modelos se comparan sobre las mismas grabaciones
 mlflow: true
 

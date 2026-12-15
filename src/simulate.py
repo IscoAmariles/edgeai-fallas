@@ -52,7 +52,7 @@ class Grabacion:
     meta: dict
 
 
-def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng):
+def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng, ruido_rango=(0.03, 0.12)):
     """Devuelve (señal (3,n) en g, info) con info = parámetros físicos que conviene declarar en meta."""
     t = np.arange(n) / fs
     f1 = rpm / 60.0
@@ -101,15 +101,15 @@ def _vibracion(clase: str, rpm: float, sev: float, fs: float, n: int, rng):
         x[1] += 0.7 * a * imp
         x[2] += 0.3 * a * imp
 
-    snr_ruido = rng.uniform(0.03, 0.12)
+    snr_ruido = rng.uniform(*ruido_rango)  # desviación estándar del ruido blanco, en g
     x += rng.normal(0, snr_ruido, size=x.shape)
     return x.astype(np.float32), info
 
 
-def _auxiliares(clase: str, sev: float, fs: float, n: int, rng) -> np.ndarray:
+def _auxiliares(clase: str, sev: float, fs: float, n: int, rng, temp_base_rango=(38, 50)) -> np.ndarray:
     t = np.arange(n) / fs
     dT, ddp, sdp = FIRMAS_AUX[clase]
-    T0 = rng.uniform(38, 50)  # temperatura ambiente/operación variable entre máquinas
+    T0 = rng.uniform(*temp_base_rango)  # temperatura ambiente/operación variable entre máquinas
     dp0 = rng.uniform(0.9, 1.3)  # bar
     temp = T0 + sev * dT * (1 + 0.1 * t / max(t[-1], 1e-6)) + rng.normal(0, 0.3, n)
     dp = dp0 + sev * ddp + rng.normal(0, 0.01 + sev * sdp, n)
@@ -123,6 +123,8 @@ def generar_grabaciones(
     fs_aux: float = 10.0,
     rpm_rango=(1500, 3600),
     sev_rango=(0.2, 1.0),
+    ruido_rango=(0.03, 0.12),
+    temp_base_rango=(38, 50),
     semilla: int = 0,
 ) -> list[Grabacion]:
     rng = np.random.default_rng(semilla)
@@ -133,11 +135,11 @@ def generar_grabaciones(
         for i in range(n_por_clase):
             rpm = rng.uniform(*rpm_rango)
             sev = 0.0 if clase == "normal" else rng.uniform(*sev_rango)
-            vib, info = _vibracion(clase, rpm, sev, fs_vib, n_vib, rng)
+            vib, info = _vibracion(clase, rpm, sev, fs_vib, n_vib, rng, ruido_rango)
             grabs.append(
                 Grabacion(
                     vib=vib,
-                    aux=_auxiliares(clase, sev, fs_aux, n_aux, rng),
+                    aux=_auxiliares(clase, sev, fs_aux, n_aux, rng, temp_base_rango),
                     etiqueta=etq,
                     id=f"sim_{clase}_{i:03d}",
                     fs_vib=fs_vib,
